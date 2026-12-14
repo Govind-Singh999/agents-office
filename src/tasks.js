@@ -345,6 +345,11 @@ export function initTasks(ctx) {
   const teamBit = t => t.team?.members?.length ? ` · <span class="tp-team-chip">TEAM ${t.team.members.length + 1}</span>` : t.piece ? ' · <span class="tp-team-chip">PIECE</span>' : '';
   const membersText = t => (t.team?.members || []).map(id => agentOf(id)?.name || id).join(', ');
   let dept = 'marketing', filter = 'all';
+  let taskQuery = '';
+  const taskSearch = panel.querySelector('.tp-search');
+  const matchesQuery = t => !taskQuery || [t.title, t.id, t.agent].some(value => String(value ?? '').toLowerCase().includes(taskQuery));
+  taskSearch.addEventListener('input', () => { taskQuery = taskSearch.value.trim().toLowerCase(); render(true); });
+  taskSearch.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { taskSearch.value = ''; taskQuery = ''; render(true); taskSearch.blur(); } });
   P_.menu.innerHTML = DEPT_KEYS.map(k => `<button data-k="${k}"><span class="dot" style="background:${DEPTS[k].chip}"></span>${DEPTS[k].name}</button>`).join('');
   P_.menu.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { setDept(b.dataset.k); P_.menu.classList.remove('on'); P_.input.focus(); }));
   P_.dd.addEventListener('click', (e) => { e.stopPropagation(); P_.menu.classList.toggle('on'); });
@@ -769,12 +774,12 @@ export function initTasks(ctx) {
     const f = getFocused();
     P_.scope.textContent = (f && f !== 'brain') ? DEPTS[f].name : 'WHOLE OFFICE';
     P_.chips.innerHTML = chipsHTML();
-    const list = scoped().filter(t => filter === 'all' || t.state === filter)
+    const list = scoped().filter(t => (filter === 'all' || t.state === filter) && matchesQuery(t))
       .sort((a, b) => b.changedAt - a.changedAt).slice(0, 60);
     const before = structural ? {} : rects();
     P_.rows.innerHTML = filter === 'sched'
-      ? ((scopedRoutines().sort(byNext).map(rowHTMLr).join('') + scoped().filter(t => t.state === 'scheduled').sort((a, b) => a.dueAt - b.dueAt).map(rowHTMLp).join('')) || `<div class="tp-empty">No routines yet. Type one with a time in it — "every weekday at 8am, …" — or press REPEAT. Press <b>P</b> for the calendar to schedule a task for a date.${RT_DEPTS.includes(dept) ? '' : ' Routines: Emails, Accounting and Sales this release.'}</div>`)
-      : (list.map(rowHTMLp).join('') || `<div class="tp-empty">Nothing here right now.</div>`);
+      ? ((scopedRoutines().filter(matchesQuery).sort(byNext).map(rowHTMLr).join('') + scoped().filter(t => t.state === 'scheduled' && matchesQuery(t)).sort((a, b) => a.dueAt - b.dueAt).map(rowHTMLp).join('')) || `<div class="tp-empty">No routines yet. Type one with a time in it — "every weekday at 8am, …" — or press REPEAT. Press <b>P</b> for the calendar to schedule a task for a date.${RT_DEPTS.includes(dept) ? '' : ' Routines: Emails, Accounting and Sales this release.'}</div>`)
+      : (list.map(rowHTMLp).join('') || `<div class="tp-empty">${taskQuery ? "No matching tasks." : "Nothing here right now."}</div>`);
     renderNext();
     P_.rows.querySelectorAll('.tp-act button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const row = b.closest('.tp-row'); if (row.dataset.rid) rtAct(row.dataset.rid, b.dataset.act); else if (b.dataset.act === 'cancel') cancelScheduled(tasks.find(t => String(t.id) === row.dataset.id)); else if (b.dataset.act === 'calendar' && calendar) calendar.open(); }));
     P_.rows.querySelectorAll('.tp-row.waiting').forEach(n => n.addEventListener('click', () => zoomToApproval(n.dataset.dept)));
