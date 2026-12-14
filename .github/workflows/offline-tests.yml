@@ -4,14 +4,14 @@ on:
     paths:
       - '**.mjs'
       - 'package.json'
-      - 'src/shell.html'
+      - 'src/**'
       - 'README.md'
       - '.github/workflows/offline-tests.yml'
   pull_request:
     paths:
       - '**.mjs'
       - 'package.json'
-      - 'src/shell.html'
+      - 'src/**'
       - 'README.md'
       - '.github/workflows/offline-tests.yml'
 permissions:
