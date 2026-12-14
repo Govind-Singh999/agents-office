@@ -11,6 +11,13 @@ Run `node doctor.mjs` (or `node doctor.mjs --json` for machine-readable output) 
 Run the isolated diagnostic tests with `node --test test/doctor.test.mjs`. Windows users can then follow the original npm installation steps below. Live Claude operation still requires the original prerequisites.
 
 
+### Local operations and safer startup
+
+- Windows: after manually installing the original prerequisites and running `npm install`, double-click `start-windows.cmd`. It checks setup, builds missing HTML and starts the existing server. It never installs dependencies automatically. A configured Claude account or API key may incur usage; use offline commands for zero new model calls.
+- Run `npm test` for dependency-free regression tests, `npm run doctor` for setup diagnostics, and `npm run task-summary` for a local JSON report of task states and mean successful run duration. The report excludes prompts, results, notes and names; it counts task records rather than every historical attempt. It does not edit history.
+- With the server running, `/api/task-summary` provides the same aggregate structure. The server rejects non-loopback requests, unexpected Host headers and foreign browser origins. This is defense in depth, not authentication; do not expose the server via proxies or tunnels.
+- For offline testing, no API key or Claude login is needed. The original live integration and browser smoke checks remain separate.
+
 ![Agents Office — six department pods around the Brain, with the Task Status panel](assets/readme-hero.jpg)
 
 A 3D isometric office where AI agents do real work on your own Claude login.
