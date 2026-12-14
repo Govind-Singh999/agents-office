@@ -1,5 +1,16 @@
 # Agents Office v3 (Beta)
 
+## Personal fork modifications — Govind Singh Kushwah
+
+This is a modified, noncommercial copy of **Agents Office**, originally created by AJ Sahni / Sahni.ai ([upstream](https://github.com/ajsahni/agents-office)). The modifications by Govind Singh Kushwah are for personal experimentation and testing only. All original marks, required notices and [license terms](LICENSE) remain in force. This is not a separate product or an official upstream release.
+
+### Cross-platform setup diagnostics
+
+Run `node doctor.mjs` (or `node doctor.mjs --json` for machine-readable output) from this repository before installation or startup. It checks Node version, JSON configuration, port range, Brain directory, core dependency markers and the built HTML. It reports whether the API-key environment variable exists without printing its value. It does not install packages, start agents, validate credentials, probe whether the port is occupied, or contact external services. Missing dependencies/build output are warnings; invalid configuration returns exit code 1.
+
+Run the isolated diagnostic tests with `node --test test/doctor.test.mjs`. Windows users can then follow the original npm installation steps below. Live Claude operation still requires the original prerequisites.
+
+
 ![Agents Office — six department pods around the Brain, with the Task Status panel](assets/readme-hero.jpg)
 
 A 3D isometric office where AI agents do real work on your own Claude login.
