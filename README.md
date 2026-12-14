@@ -24,6 +24,13 @@ Run the isolated diagnostic tests with `node --test test/doctor.test.mjs`. Windo
 - Task history now uses temporary-file replacement and refuses to overwrite invalid existing JSON. If history becomes unreadable, scheduled work pauses for that tick. Back up the original `data/tasks.json` and repair or restore it manually before continuing. There is no automatic retry of failed external actions. This is not multi-process locking or a backup system.
 - Run `npm run build` after updating to show the new top-bar link, then `npm start`. `npm test` exercises the isolated offline diagnostics, request guard, analytics and history modules; it does not establish live Claude or full 3D browser compatibility.
 
+### Phase 4: task search, refresh and private recovery
+
+- Search the office's Task Status panel by title, task ID or agent ID. Search combines with the existing scope and status chips (counts remain unfiltered); Escape clears the search. Scheduled routines use the same filter.
+- The live analytics page supports an agent-ID filter, hiding idle agents and optional 15-second page refresh. Global totals and aggregate exports remain unfiltered. Turn refresh off before editing the filter if needed.
+- With the office stopped, run `npm run backup` to create a validated, non-overwriting private snapshot under `data/backups/`. To make a separate recovery candidate, run `npm run recover -- tasks-<backup-id>.json` with the exact filename printed by backup. Review the candidate and manually replace history only after making a separate copy of the current file. No automatic restore or retry of external actions. Backups contain full private task data (not encrypted); keep them local, restrict access, and never commit or share them. File permissions are best effort on Windows.
+- Rebuild with `npm run build` after pulling changes. The public GitHub CI includes dependency-free Linux/Windows tests and a separate Linux browser/server runtime smoke workflow using an ephemeral checkout without Claude credentials or live model execution. It is not a substitute for testing on your own Windows machine or a live Claude account.
+
 ![Agents Office — six department pods around the Brain, with the Task Status panel](assets/readme-hero.jpg)
 
 A 3D isometric office where AI agents do real work on your own Claude login.
