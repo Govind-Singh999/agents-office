@@ -12,7 +12,9 @@
     "graph": "node graph-build.mjs",
     "doctor": "node doctor.mjs",
     "task-summary": "node operations.mjs",
-    "test": "node --test test/doctor.test.mjs test/operations.test.mjs test/history.test.mjs"
+    "test": "node --test test/doctor.test.mjs test/operations.test.mjs test/history.test.mjs test/backup.test.mjs",
+    "backup": "node backup.mjs backup",
+    "recover": "node backup.mjs recover"
   },
   "engines": {
     "node": ">=20"
