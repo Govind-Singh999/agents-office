@@ -37,3 +37,22 @@ test('dashboard is accessible, escaped and retains licence', () => {
   assert.ok(html.includes('&lt;script&gt;')); assert.ok(!html.includes('<script>')); assert.ok(!html.includes('secret'));
   assert.ok(html.includes('scope="col"')); assert.ok(html.includes('Sahni.ai')); assert.ok(html.includes('PolyForm Noncommercial'));
 });
+
+test('agent query and active filters preserve global totals and escape input', () => {
+  const tasks = [{agent:'alpha',state:'next'},{agent:'beta',state:'done'}];
+  const roster = [{id:'alpha'},{id:'beta'},{id:'idle'}];
+  const html = dashboard(tasks, roster, {query:'ALP',active:true});
+  assert.ok(html.includes('Total tasks: 2'));
+  assert.ok(html.includes('scope="row">alpha'));
+  assert.ok(!html.includes('scope="row">beta'));
+  assert.ok(!dashboard(tasks, roster, {active:true}).includes('scope="row">idle'));
+  assert.ok(dashboard(tasks, roster, {query:'<img>'}).includes('value="&lt;img&gt;"'));
+  assert.ok(dashboard(tasks, roster, {query:'missing'}).includes('No matching agents.'));
+});
+test('automatic refresh is opt-in and preserves URL filters', () => {
+  const off = dashboard([], []);
+  const on = dashboard([], [], {query:'a b',active:true,refresh:true});
+  assert.ok(!off.includes('http-equiv="refresh"'));
+  assert.ok(on.includes('http-equiv="refresh"'));
+  assert.ok(on.includes('/analytics?q=a+b&amp;active=1&amp;refresh=1'));
+});
