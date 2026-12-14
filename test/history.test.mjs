@@ -30,7 +30,7 @@ test('non-array history and invalid writes rejected', t => {
 test('agent report includes idle agents, excludes unknown identifiers and secrets', () => {
   const r = agentReport([{agent:'a',state:'done',error:true,text:'secret'}, {agent:'unknown',state:'done'}], [{id:'a'},{id:'b'}]);
   assert.equal(r[0].counts.failed, 1); assert.equal(r[1].total, 0);
-  assert.ok(!JSON.stringify(r).includes('secret')); assert.ok(!JSON.stringify(r).includes('unknown'));
+  assert.ok(!JSON.stringify(r).includes('secret')); assert.deepEqual(r.map(a => a.agent), ['a', 'b']);
 });
 test('dashboard is accessible, escaped and retains licence', () => {
   const html = dashboard([{agent:'<script>',state:'next',text:'secret'}], [{id:'<script>'}]);
