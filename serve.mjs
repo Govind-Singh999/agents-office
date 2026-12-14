@@ -1,4 +1,5 @@
 import { localRequest, summarize } from './operations.mjs';
+import { readHistory, writeHistory, agentReport, dashboard } from './history.mjs';
 // Agents Office — the local server (Beta).
 // Serves the office and makes it real on your own Claude login:
 //   · the command bar routes a typed task through Claude to the right agent in the department
@@ -92,8 +93,8 @@ if (process.env.ANTHROPIC_API_KEY) {
 }
 
 /* ---------- storage ---------- */
-const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return []; } };
-const save = list => { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(list, null, 2)); };
+const load = () => readHistory(FILE);
+const save = list => writeHistory(FILE, list);
 const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /* ---------- the usage gauge (V3.6, A3): Claude's own numbers, the office's count underneath ---------- */
 const USTATE = usage.loadState(DATA);
@@ -383,8 +384,11 @@ async function runServerTask(id, { feedback, approve } = {}) {
 }
 function tickRoutines() {
   let list; try { list = loadRoutines(); } catch (e) { console.warn('routines:', e.message); return; }
-  for (const { routine, due, late } of routines.due(list, RSTATE)) fire(routine, { due, late });
-  tickScheduled();
+  try {
+    load(); // Fail closed before firing tasks when stored history is unreadable.
+    for (const { routine, due, late } of routines.due(list, RSTATE)) fire(routine, { due, late });
+    tickScheduled();
+  } catch (e) { console.warn('Task history unavailable; scheduler paused for this tick:', e.message); }
 }
 function tickScheduled() { // V3.2.1: a task scheduled for a date fires on its minute — late (once) if the office was off
   const now = Date.now(); let list = load(); let changed = false;
@@ -474,6 +478,16 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/usage') return json(res, 200, await getUsage(url.searchParams.get('refresh') === '1')); // V3.6: the plan's gauge (never a 500: unavailable is an answer)
     if (url.pathname === '/api/tasks' && req.method === 'GET') return json(res, 200, load());
     if (url.pathname === '/api/task-summary' && req.method === 'GET') return json(res, 200, summarize(load()));
+    if (url.pathname === '/api/task-report' && req.method === 'GET') {
+      const tasks = load(); res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Disposition', 'attachment; filename="agents-office-report.json"');
+      return json(res, 200, { summary: summarize(tasks), agents: agentReport(tasks, AGENTS) });
+    }
+    if (url.pathname === '/analytics' && req.method === 'GET') {
+      const page = dashboard(load(), AGENTS);
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" });
+      return res.end(page);
+    }
     if (url.pathname === '/api/routines' && req.method === 'GET') return json(res, 200, routinesOut());
     if (url.pathname === '/api/routines' && req.method === 'POST') {
       const b = await body(req);
