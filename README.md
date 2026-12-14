@@ -18,6 +18,12 @@ Run the isolated diagnostic tests with `node --test test/doctor.test.mjs`. Windo
 - With the server running, `/api/task-summary` provides the same aggregate structure. The server rejects non-loopback requests, unexpected Host headers and foreign browser origins. This is defense in depth, not authentication; do not expose the server via proxies or tunnels.
 - For offline testing, no API key or Claude login is needed. The original live integration and browser smoke checks remain separate.
 
+### Task analytics and history protection
+
+- Open `http://localhost:4520/analytics` (use your configured port) or select **ANALYTICS** in the rebuilt live office. The read-only accessible table lists roster IDs, task counts, approval backlog, failures and mean successful run times. Export aggregate JSON without prompts, results, notes or agent display names. This is a snapshot, not a historical attempt log. The file-only demo has no live analytics.
+- Task history now uses temporary-file replacement and refuses to overwrite invalid existing JSON. If history becomes unreadable, scheduled work pauses for that tick. Back up the original `data/tasks.json` and repair or restore it manually before continuing. There is no automatic retry of failed external actions. This is not multi-process locking or a backup system.
+- Run `npm run build` after updating to show the new top-bar link, then `npm start`. `npm test` exercises the isolated offline diagnostics, request guard, analytics and history modules; it does not establish live Claude or full 3D browser compatibility.
+
 ![Agents Office — six department pods around the Brain, with the Task Status panel](assets/readme-hero.jpg)
 
 A 3D isometric office where AI agents do real work on your own Claude login.
