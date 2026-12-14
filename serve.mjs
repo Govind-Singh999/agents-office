@@ -484,8 +484,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { summary: summarize(tasks), agents: agentReport(tasks, AGENTS) });
     }
     if (url.pathname === '/analytics' && req.method === 'GET') {
-      const page = dashboard(load(), AGENTS);
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" });
+      const page = dashboard(load(), AGENTS, { query: url.searchParams.get('q'), active: url.searchParams.get('active') === '1', refresh: url.searchParams.get('refresh') === '1' });
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" });
       return res.end(page);
     }
     if (url.pathname === '/api/routines' && req.method === 'GET') return json(res, 200, routinesOut());
