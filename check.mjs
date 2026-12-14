@@ -330,6 +330,15 @@ else {
       const row = await page.evaluate(() => [...document.querySelectorAll('.tp-row .tp-t')].some(e => /teaser/i.test(e.textContent))); if (!row) throw new Error('row not in the feed');
       return hint.trim().slice(0, 60);
     });
+    await step('smoke: task search filters real demo rows', async () => {
+      const search = page.locator('.tp-search');
+      await search.fill('teaser');
+      if (!(await page.locator('.tp-row .tp-t').count())) throw new Error('matching task absent');
+      if (!(await page.locator('.tp-row .tp-t').allTextContents()).every(t => /teaser/i.test(t))) throw new Error('unexpected row');
+      await search.fill('zz-no-match-314159');
+      if (!(await page.locator('.tp-empty').textContent()).includes('No matching tasks')) throw new Error('empty state absent');
+      await search.fill('');
+    });
     await step('smoke: TEAM in the bar → the lead + piece cards on the desks (demo)', async () => { // V3.2 (16 Sep)
       await page.waitForTimeout(2800); // the previous step's hint timer (2.6 s) would wipe our "Added" line mid-read
       await page.click('.tp-dd'); await page.click('.tp-menu button[data-k="sales"]');
@@ -459,6 +468,16 @@ else {
   else {
     ok('server: starts', `${up.name} · ${up.backend} · brain ${up.notes} notes`);
     await step('server: serves the office', async () => { const r = await fetch(base + '/'); const t = await r.text(); if (!/AGENTS OFFICE/.test(t)) throw new Error('html missing'); });
+    await step('server: analytics filters, export and local request guard', async () => {
+      const r = await fetch(base + '/analytics?q=zz-no-match&refresh=1');
+      const html = await r.text();
+      if (!r.ok || !html.includes('No matching agents.') || !html.includes('http-equiv="refresh"')) throw new Error('analytics route failed');
+      const report = await fetch(base + '/api/task-report');
+      const data = await report.json();
+      if (!report.ok || !report.headers.get('content-disposition')?.includes('attachment') || data.agents.length !== 35) throw new Error('report route failed');
+      const rejected = await fetch(base + '/api/task-summary', {headers:{Origin:'https://example.invalid'}});
+      if (rejected.status !== 403) throw new Error('cross-origin request not denied');
+    });
     await step('server: /api/brain has the live graph', async () => { const g = await (await fetch(base + '/api/brain')).json(); if (!g.nodes.length) throw new Error('empty'); return `${g.nodes.length} linked notes`; });
     await step('server: /api/mcp lists this machine\'s connectors', async () => {
       const m = await (await fetch(base + '/api/mcp')).json();
